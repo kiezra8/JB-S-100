@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JB'S 100 SACCO — Management System</title>
+  <meta name="description" content="JB'S 100 SACCO Management System — manage members, savings, loans, and more." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/dashboard.css" />
+
+  <!-- Firebase v9 Compat -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+  <!-- Export Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+</head>
+<body class="app-body">
+
+<!-- Global Loader -->
+<div id="global-loader" class="global-loader hidden">
+  <div class="loader-spinner"></div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container" class="toast-container"></div>
+
+<!-- Confirm Dialog -->
+<div id="confirm-modal" class="modal-overlay hidden">
+  <div class="modal-content confirm-modal-content">
+    <div class="confirm-icon"><i data-lucide="alert-triangle"></i></div>
+    <h3 id="confirm-title">Confirm Action</h3>
+    <p id="confirm-message">Are you sure?</p>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="App.cancelConfirm()">Cancel</button>
+      <button id="confirm-ok-btn" class="btn btn-danger">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- App Layout -->
+<div class="app-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+          <rect width="32" height="32" rx="8" fill="url(#brandGrad)"/>
+          <path d="M16 4L6 9v6c0 6.627 4.477 12.824 10 14 5.523-1.176 10-7.373 10-14V9L16 4z" fill="white" fill-opacity="0.9"/>
+          <defs>
+            <linearGradient id="brandGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#00d4ff"/>
+              <stop offset="1" stop-color="#7c3aed"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">JB'S 100</span>
+        <span class="brand-sub">SACCO System</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <a href="#dashboard" class="nav-item" data-section="dashboard" onclick="App.navigate('dashboard')">
+        <i data-lucide="layout-dashboard"></i>
+        <span>Dashboard</span>
+      </a>
+      <a href="#members" class="nav-item" data-section="members" onclick="App.navigate('members')">
+        <i data-lucide="users"></i>
+        <span>Members</span>
+      </a>
+
+      <div class="nav-section-label">Finance</div>
+      <a href="#savings" class="nav-item" data-section="savings" onclick="App.navigate('savings')">
+        <i data-lucide="piggy-bank"></i>
+        <span>Savings</span>
+      </a>
+      <a href="#loans" class="nav-item" data-section="loans" onclick="App.navigate('loans')">
+        <i data-lucide="banknote"></i>
+        <span>Loans</span>
+      </a>
+      <a href="#collateral" class="nav-item" data-section="collateral" onclick="App.navigate('collateral')">
+        <i data-lucide="lock"></i>
+        <span>Collateral</span>
+      </a>
+      <a href="#expenses" class="nav-item" data-section="expenses" onclick="App.navigate('expenses')">
+        <i data-lucide="receipt"></i>
+        <span>Expenses</span>
+      </a>
+
+      <div class="nav-section-label">Operations</div>
+      <a href="#collection" class="nav-item" data-section="collection" onclick="App.navigate('collection')">
+        <i data-lucide="clipboard-list"></i>
+        <span>Collection Sheets</span>
+      </a>
+      <a href="#reports" class="nav-item" data-section="reports" onclick="App.navigate('reports')">
+        <i data-lucide="bar-chart-2"></i>
+        <span>Reports</span>
+      </a>
+
+      <div class="nav-section-label">Admin</div>
+      <a href="#settings" class="nav-item" data-section="settings" onclick="App.navigate('settings')">
+        <i data-lucide="settings"></i>
+        <span>Settings</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div id="sync-badge" class="sync-badge sync-offline">
+        <span class="sync-dot"></span>
+        <span class="sync-label">Offline</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main-content">
+
+    <!-- Top Bar -->
+    <header class="topbar">
+      <button class="sidebar-toggle" onclick="App.toggleSidebar()">
+        <i data-lucide="menu"></i>
+      </button>
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-right">
+        <div class="topbar-date" id="topbar-date"></div>
+        <div class="user-menu">
+          <div class="user-avatar" id="user-avatar">AD</div>
+          <div class="user-info">
+            <span class="user-name" id="user-name">Administrator</span>
+            <span class="user-role" id="user-role">Admin</span>
+          </div>
+          <div class="user-dropdown">
+            <button class="dropdown-btn" onclick="App.toggleUserMenu()">
+              <i data-lucide="chevron-down"></i>
+            </button>
+            <div class="dropdown-menu hidden" id="user-dropdown-menu">
+              <a class="dropdown-item" onclick="App.navigate('settings')">
+                <i data-lucide="settings"></i> Settings
+              </a>
+              <div class="dropdown-divider"></div>
+              <a class="dropdown-item danger" onclick="Auth.logout()">
+                <i data-lucide="log-out"></i> Logout
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Section Panels -->
+    <main class="content-area">
+
+      <!-- DASHBOARD -->
+      <section id="section-dashboard" class="section-panel active" data-title="Dashboard">
+        <div id="dashboard-content">
+          <!-- Rendered by app.js renderDashboard() -->
+          <div class="loading-placeholder">
+            <div class="loader-spinner"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MEMBERS -->
+      <section id="section-members" class="section-panel" data-title="Members">
+        <div id="members-content">
+          <!-- Rendered by members.js -->
+        </div>
+      </section>
+
+      <!-- SAVINGS -->
+      <section id="section-savings" class="section-panel" data-title="Savings Accounts">
+        <div id="savings-content">
+          <!-- Rendered by savings.js -->
+        </div>
+      </section>
+
+      <!-- LOANS -->
+      <section id="section-loans" class="section-panel" data-title="Loans">
+        <div id="loans-content">
+          <!-- Rendered by loans.js -->
+        </div>
+      </section>
+
+      <!-- COLLATERAL -->
+      <section id="section-collateral" class="section-panel" data-title="Collateral">
+        <div id="collateral-content">
+          <!-- Rendered by collateral.js -->
+        </div>
+      </section>
+
+      <!-- EXPENSES -->
+      <section id="section-expenses" class="section-panel" data-title="Expenses">
+        <div id="expenses-content">
+          <!-- Rendered by expenses.js -->
+        </div>
+      </section>
+
+      <!-- COLLECTION SHEETS -->
+      <section id="section-collection" class="section-panel" data-title="Collection Sheets">
+        <div id="collection-content">
+          <!-- Rendered by collection.js -->
+        </div>
+      </section>
+
+      <!-- REPORTS -->
+      <section id="section-reports" class="section-panel" data-title="Reports & Analytics">
+        <div id="reports-content">
+          <!-- Rendered by reports.js -->
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="section-settings" class="section-panel" data-title="Settings">
+        <div id="settings-content">
+          <!-- Rendered by settings.js -->
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- ============================================================
+     MODAL CONTAINERS (populated by JS modules)
+     ============================================================ -->
+
+<!-- Member Modals -->
+<div id="member-form-modal" class="modal-overlay hidden">
+  <div class="modal-content modal-lg">
+    <div class="modal-header">
+      <h3 id="member-form-title">Add New Member</h3>
+      <button class="modal-close" onclick="App.hideModal('member-form-modal')">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="member-form-body">
+      <!-- populated by members.js -->
+    </div>
+  </div>
+</div>
+
+<div id="member-view-modal" class="modal-overlay hidden">
+  <div class="modal-content modal-xl">
+    <div class="modal-header">
+      <h3>Member Profile</h3>
+      <button class="modal-close" onclick="App.hideModal('member-view-modal')">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="member-view-body">
+      <!-- populated by members.js -->
+    </div>
+  </div>
+</div>
+
+<!-- Savings Modals -->
+<div id="savings-form-modal" class="modal-overlay hidden">
+  <div class="modal-content modal-md">
+    <div class="modal-header">
+      <h3 id="savings-form-title">New Savings Account</h3>
+      <button class="modal-close" onclick="App.hideModal('savings-form-modal')">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="savings-form-body"></div>
+  </div>
+</div>
+
+<div id="transaction-form-modal" class="modal-overlay hidden">
+  <div class="modal-content modal-md">
+    <div class="modal-header">
+      <h3 id="transaction-form-title">Record Transaction</h3>
+      <button class="modal-close" onclick="App.hideModal('transaction-form-modal')">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="transaction-form-body"></div>
+  </div>
+</div>
+
+<div id="statement-modal" class="modal-overlay hidden">
+  <div class="modal-content modal-xl">
+    <div class="modal-header">
+      <h3 id="statement-title">Account Statement</h3>
+      <button class="btn btn-outline btn-sm" onclick="window.print()">
+        <i data-lucide="printer"></i> Print
+      </button>
+      <button class="modal-close" onclick="App.hideModal('statement-modal')">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="statement-body"></div>
+  </div>
+</div>
+
+<!-- Loan Modals -->
+<div id="loan-form-modal" class="modal-overlay hidden">
+  <div class="modal-content modal-xl">
+    <div class="modal-header">
+      <h3 id="loan-form-title">Loan Application</h3>
+      <button class="modal-close" onclick="App.hideModal('loan-form-modal')">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="loan-form-body"></div>
+  </div>
+</div>
+
+<div id="loan-details-modal" class="modal-overlay hidden">
+  <div class="modal-content modal-xl">
+    <div class="modal-header">
+      <h3 id="loan-details-title">Loan Details</h3>
+      <button class="btn btn-outline btn-sm" onclick="window.print()">
+        <i data-lucide="printer"></i> Print
+      </button>
+      <button class="modal-close" onclick="App.hideModal('loan-details-modal')">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="loan-details-body"></div>
+  </div>
+</div>
+
+<div id="repayment-form-modal" class="modal-overlay hidden">
+  <div class="modal-content modal-md">
+    <div class="modal-header">
+      <h3>Record Repayment</h3>
+      <button class="modal-close" onclick="App.hideModal('repayment-form-modal')">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="repayment-form-body"></div>
+  </div>
+</div>
+
+<div id="schedule-preview-modal" class="modal-overlay hidden">
+  <div class="modal-content modal-xl">
+    <div class="modal-header">
+      <h3>Repayment Schedule Preview</h3>
+      <button class="modal-close" onclick="App.hideModal('schedule-preview-modal')">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="schedule-preview-body"></div>
+  </div>
+</div>
+
+<!-- Collateral Modals -->
+<div id="collateral-form-modal" class="modal-overlay hidden">
+  <div class="modal-content modal-md">
+    <div class="modal-header">
+      <h3 id="collateral-form-title">Register Collateral</h3>
+      <button class="modal-close" onclick="App.hideModal('collateral-form-modal')">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="collateral-form-body"></div>
+  </div>
+</div>
+
+<!-- Expense Modals -->
+<div id="expense-form-modal" class="modal-overlay hidden">
+  <div class="modal-content modal-md">
+    <div class="modal-header">
+      <h3 id="expense-form-title">Record Expense</h3>
+      <button class="modal-close" onclick="App.hideModal('expense-form-modal')">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="expense-form-body"></div>
+  </div>
+</div>
+
+<!-- Collection Modals -->
+<div id="collection-form-modal" class="modal-overlay hidden">
+  <div class="modal-content modal-lg">
+    <div class="modal-header">
+      <h3>Generate Collection Sheet</h3>
+      <button class="modal-close" onclick="App.hideModal('collection-form-modal')">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="collection-form-body"></div>
+  </div>
+</div>
+
+<div id="collection-editor-modal" class="modal-overlay hidden">
+  <div class="modal-content modal-xl">
+    <div class="modal-header">
+      <h3 id="collection-editor-title">Collection Sheet</h3>
+      <button class="btn btn-outline btn-sm" onclick="CollectionModule.printSheet(window._currentSheetId)">
+        <i data-lucide="printer"></i> Print
+      </button>
+      <button class="modal-close" onclick="App.hideModal('collection-editor-modal')">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="collection-editor-body"></div>
+  </div>
+</div>
+
+<!-- Settings User Modal -->
+<div id="user-form-modal" class="modal-overlay hidden">
+  <div class="modal-content modal-md">
+    <div class="modal-header">
+      <h3 id="user-form-title">Add User</h3>
+      <button class="modal-close" onclick="App.hideModal('user-form-modal')">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="modal-body" id="user-form-body"></div>
+  </div>
+</div>
+
+<!-- ============================================================
+     SCRIPTS — Order matters!
+     ============================================================ -->
+<script src="js/db.js"></script>
+<script src="js/firebase.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/members.js"></script>
+<script src="js/savings.js"></script>
+<script src="js/loans.js"></script>
+<script src="js/collateral.js"></script>
+<script src="js/expenses.js"></script>
+<script src="js/collection.js"></script>
+<script src="js/reports.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/app.js"></script>
+
+<script>
+  // Register service worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+</script>
+
+</body>
+</html>

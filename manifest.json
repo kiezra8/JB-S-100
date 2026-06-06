@@ -1,0 +1,21 @@
+{
+  "name": "JB'S 100 SACCO",
+  "short_name": "JB100",
+  "description": "JB'S 100 SACCO Management System - Offline-first PWA",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#0a0f1e",
+  "theme_color": "#00d4ff",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2300d4ff'/%3E%3Cpath d='M16 4L6 9v6c0 6.627 4.477 12.824 10 14 5.523-1.176 10-7.373 10-14V9L16 4z' fill='white'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2300d4ff'/%3E%3Cpath d='M16 4L6 9v6c0 6.627 4.477 12.824 10 14 5.523-1.176 10-7.373 10-14V9L16 4z' fill='white'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}
